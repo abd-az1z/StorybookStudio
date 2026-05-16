@@ -1,5 +1,16 @@
 import { Frame } from "@gptscript-ai/gptscript";
 
+// Simple hash function for stable unique keys
+function hashString(str = "") {
+  let hash = 0, i, chr;
+  for (i = 0; i < str.length; i++) {
+    chr = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + chr;
+    hash |= 0;
+  }
+  return Math.abs(hash);
+}
+
 const renderEventMessage = (event: Frame) => {
   switch (event.type) {
     case "runStart":
@@ -26,8 +37,8 @@ const renderEventMessage = (event: Frame) => {
       return (
         <div>
           call Finished:{" "}
-          {event.output?.map((output) => (
-            <div key={output.content}>{output.content}</div>
+          {event.output?.map((output, index) => (
+            <div key={`callFinish-${index}-${hashString(output.content)}`}>{output.content}</div>
           ))}
         </div>
       );
@@ -40,11 +51,11 @@ const renderEventMessage = (event: Frame) => {
         <div>
           Sub-calls in progress:
           {event.output?.map((output, index) => (
-            <div key={index}>
+            <div key={`subcall-${index}-${hashString(output.content)}`}>
               <div>{output.content}</div>
               {output.subCalls &&
                 Object.keys(output.subCalls).map((subCallKey) => (
-                  <div key={subCallKey}>
+                  <div key={`subcall-${index}-${subCallKey}`}>
                     <strong>Subcall {subCallKey}:</strong>
                     <div>Tool ID:{output.subCalls[subCallKey].toolID}</div>
                     <div>Input: {output.subCalls[subCallKey].input}</div>
@@ -60,11 +71,11 @@ const renderEventMessage = (event: Frame) => {
         <div>
           Call continue:
           {event.output?.map((output, index) => (
-            <div key={index}>
+            <div key={`callContinue-${index}-${hashString(output.content)}`}>
               <div>{output.content}</div>
               {output.subCalls &&
                 Object.keys(output.subCalls).map((subCallKey) => (
-                  <div key={subCallKey}>
+                  <div key={`continue-${index}-${subCallKey}`}>
                     <strong>Subcall {subCallKey}:</strong>
                     <div>Tool ID:{output.subCalls[subCallKey].toolID}</div>
                     <div>Input: {output.subCalls[subCallKey].input}</div>
@@ -80,11 +91,11 @@ const renderEventMessage = (event: Frame) => {
         <div>
           Call confirm:
           {event.output?.map((output, index) => (
-            <div key={index}>
+            <div key={`callConfirm-${index}-${hashString(output.content)}`}>
               <div>{output.content}</div>
               {output.subCalls &&
                 Object.keys(output.subCalls).map((subCallKey) => (
-                  <div key={subCallKey}>
+                  <div key={`confirm-${index}-${subCallKey}`}>
                     <strong>Subcall {subCallKey}:</strong>
                     <div>Tool ID:{output.subCalls[subCallKey].toolID}</div>
                     <div>Input: {output.subCalls[subCallKey].input}</div>

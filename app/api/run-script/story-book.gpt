@@ -36,13 +36,20 @@ Return your story, illustration style, and character descriptions.
 
 ---
 name: story-illustrator
-tools: github.com/sonnysangha/dalle-image-generation
-description: Generates a illustration for a children's story
+tools: steps:
+  - set prompt = "Illustrate: " + ${text} + " Characters: " + ${characters} + " Setting: " + ${settings} + ". In an " + ${style} + " children's book style. DO NOT INCLUDE TEXT EVER."
+  - call image-generation with:
+      prompt: ${prompt}
+      size: "1024x1024"
+      quality: "standard"
+      number: 1
+description: Generates an illustration for a children's story
 temperature: 1
 args: text: The text of the page to illustrate
 args: characters: The characters of the story and their physical appearance
 args: settings: The settings of the story and their physical appearance. 
 args: style: The style that the image should be generated in.
+
 <file name=StoryWriter.tsx path=/Users/abdulaziz/Desktop/Code/WebDevelopment/Fullstack/Advanced/NextJs-Projects/storybookstudio/app/components/StoryWriter.tsx>
 const storiesPath = "app/data/stories";
 
@@ -68,12 +75,7 @@ args: dir: Path to the directory to be created. Will create parent directories.
 
 sanitize_title() {
   echo "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g' | sed -E 's/^-+|-+$//g'
-  async function runScript(story: string, pages: number, path: string) {
-  // Use storiesPath variable instead of hardcoded "public/stories"
-  const storyDir = `${storiesPath}/${path}`;
-  // rest of the function implementation
 }
-</file>
 
-safe_title=$(sanitize_title "${story-title}")
-mkdir -p "${path}/${safe_title}"
+safe_title=$(sanitize_title "${story_title}")
+mkdir -p "public/stories/${safe_title}"

@@ -13,7 +13,7 @@ import { useState } from "react";
 import { Frame } from "@gptscript-ai/gptscript";
 import renderEventMessage from "@/lib/renderEventMessage";
 
-const storiesPath = "app/data/stories"; // we are writing the stories to the server itself & we can also integrate db if wanted.
+const storiesPath = "public/stories"; // we are writing the stories to the server itself & we can also integrate db if wanted.
 
 const StoryWriter = () => {
   const [story, setStory] = useState<string>("");
@@ -27,8 +27,8 @@ const StoryWriter = () => {
   function sanitizeTitle(title: string): string {
     return title
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-") // Replace non-alphanumeric characters with hyphen
-      .replace(/(^-|-$)+/g, ""); // Trim hyphens from start/end
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)+/g, "");
   }
 
   async function runScript() {
@@ -56,42 +56,15 @@ const StoryWriter = () => {
       console.error("Failed to start the streaming process ❌");
     }
   }
-  //   async function runScript() {
-  //     setRunStarted(true);
-  //     setRunFinished(false);
-
-  //     const response = await fetch("/api/run-script", {
-  //       method: "POST",
-  //       headers: {
-  //         "Content-Type": "application/json",
-  //       },
-  //       body: JSON.stringify({ story, pages, path: storiesPath }),
-  //     });
-
-  //     if (response.ok && response.body) {
-  //       // Handling streams from API
-  //       console.log("Streaming process has started ✅");
-  //       const reader = response.body.getReader();
-  //       const decoder = new TextDecoder();
-
-  //       handleStream(reader, decoder);
-  //     } else {
-  //       setRunFinished(true);
-  //       setRunStarted(false);
-  //       console.error("Failed to start the streaming process ❌");
-  //     }
-  //   }
 
   async function handleStream(
     reader: ReadableStreamDefaultReader<Uint8Array>,
     decoder: TextDecoder
   ) {
-    // manage the stream from the API
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
-      //
       const chunk = decoder.decode(value, { stream: true });
 
       const eventData = chunk
@@ -99,7 +72,6 @@ const StoryWriter = () => {
         .filter((line) => line.startsWith("event:"))
         .map((line) => line.replace(/^event: /, ""));
 
-      //
       eventData.forEach((data) => {
         try {
           const prasedData = JSON.parse(data);
@@ -117,7 +89,7 @@ const StoryWriter = () => {
             setEvents((prevEvents) => [...prevEvents, prasedData]);
           }
         } catch (error) {
-          console.warn("Skipping malformed JSON chunk:", data);
+          console.warn("Skipping malformed JSON chunk:", error, data);
         }
       });
     }
@@ -126,7 +98,6 @@ const StoryWriter = () => {
   return (
     <div className="flex flex-col space-y-2  container p-2 ">
       <section className="flex-1 text-xs sm:text-sm flex flex-col border border-[#758BFD] rounded-md p-3 space-y-2">
-        {/* text area */}
         <Textarea
           value={story}
           onChange={(e) => {
@@ -149,7 +120,7 @@ const StoryWriter = () => {
               <SelectItem
                 className="text-[#27187E]"
                 value={String(i + 1)}
-                key={i}
+                key={`page-select-${i}`}
               >
                 {i + 1} Page
               </SelectItem>
@@ -164,7 +135,6 @@ const StoryWriter = () => {
           Generate Story
         </Button>
       </section>
-      {/* output */}
       <section className="flex-1 text-xs  sm:text-sm font-light  text-gray-200 ">
         <div className="flex flex-col-reverse w-full px-3 space-y-2 bg-gray-900 rounded-md  overflow-y-auto h-54  ">
           <div className="text-xs px-3 sm:text-sm  text-gray-400">
@@ -174,28 +144,29 @@ const StoryWriter = () => {
                   I'll make your words sound like a real story. Describe it
                   above...👆
                 </p>
-                {/* <br /> */}
               </>
             )}
             <span className="text-amber-50">{">>"}</span>
             {progress}
           </div>
-          {/* current tool */}
           {currentTool && (
             <>
               <span className="">{"--- [Current Tool] ---"}</span>
               {currentTool}
             </>
           )}
-          {/* Render event */}
-
           <div className="space-y-2">
-            {events.map((event, index) => (
-              <div key={index}>
-                <span>{">>"}</span>
-                {renderEventMessage(event)}
-              </div>
-            ))}
+            {events.map((event, index) => {
+              const uniqueKey = event.id
+                ? `${event.type}-${event.id}`
+                : `${event.type}-${index}`;
+              return (
+                <div key={uniqueKey}>
+                  <span>{">>"}</span>
+                  {renderEventMessage(event)}
+                </div>
+              );
+            })}
           </div>
 
           {runStarted && (
